@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>AMR Gene Surveillance Database</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: Arial, sans-serif;
+}
+
+/* MOVING TOP BAR */
+.top-bar {
+    background: #1f3f73;
+    overflow: hidden;
+    white-space: nowrap;
+}
+
+.scroll-text {
+    display: inline-block;
+    color: white;
+    padding: 5px 0;
+    animation: scrollLeft 12s linear infinite;
+}
+
+@keyframes scrollLeft {
+    0% { transform: translateX(100%); }
+    100% { transform: translateX(-100%); }
+}
+
+/* HEADER */
+.header {
+    background: linear-gradient(to right, #2c4f8f, #355fa8);
+    color: white;
+    text-align: center;
+    padding: 20px;
+}
+
+/* logo stays on top */
+.logo-container {
+    margin-bottom: 10px;
+}
+
+.header p {
+    margin-bottom: 15px;   /* pushes logo down */
+}
+
+.logo {
+    margin-top: 10px;      /* extra spacing from text */
+    width: 120px;
+    height: auto;
+}
+/* heading + text below logo */
+.header-text h1 {
+    font-size: 36px;
+}
+
+.header-text p {
+    margin-top: 5px;
+    color: #cfdcff;
+}
+/* NAVBAR */
+.navbar {
+    background: #355fa8;
+    text-align: center;
+    padding: 12px;
+}
+
+.navbar a {
+    color: white;
+    margin: 0 25px;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.navbar a.active {
+    color: #ffcc00;
+}
+
+/* SEARCH */
+.search-section {
+    background: #d9d9d9;
+    padding: 20px;
+    display: flex;
+    justify-content: center;
+}
+
+.search-box {
+    width: 70%;
+    padding: 10px;
+    border: 1px solid #999;
+    border-radius: 4px;
+}
+
+.search-box:focus {
+    outline: none;
+    border: 2px solid #2c4f8f;
+    background: #eef3ff;
+}
+
+.search-btn {
+    margin-left: 10px;
+    padding: 10px 20px;
+    background: #2c4f8f;
+    color: white;
+    border: none;
+    cursor: pointer;
+}
+
+/* TABLE */
+.table-container {
+    padding: 20px;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+th, td {
+    padding: 12px;
+    border: 1px solid #ddd;
+}
+
+th {
+    background: #2c4f8f;
+    color: white;
+}
+
+tr:hover {
+    background: #f5f5f5;
+}
+footer {
+    background: #1f3f73;
+    color: white;
+    text-align: center;
+    padding: 12px;
+    margin-top: 20px;
+    font-size: 14px;
+}
+</style>
+</head>
+
+<body>
+
+<!-- MOVING TEXT -->
+<div class="top-bar">
+    <div class="scroll-text">
+        15 resistance genes tracked across 3 WHO-priority pathogens
+    </div>
+</div>
+
+<!-- HEADER -->
+<div class="header">
+
+    <h1>AMR Gene Surveillance Database</h1>
+    <p>Explore resistance genes, pathogens and antibiotics</p>
+
+    <img src="image.jpg" class="logo">
+
+</div>
+<!-- NAV -->
+
+<div class="navbar">
+    <a href="home.html">Home</a>
+    <a href="about.html">About</a>
+    <a href="contact.html">Contact</a>
+</div>
+<!-- SEARCH -->
+<div class="search-section">
+    <input type="text" id="searchBox" class="search-box" placeholder="Search...">
+<button onclick="searchGenes()">Search</button> 
+</div>
+
+<!-- TABLE -->
+<div class="table-container">
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Pathogen</th>
+                <th>Gene</th>
+                <th>Drug</th>
+                <th>Mechanism</th>
+            </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+    </table>
+</div>
+
+<script>
+// NAV CLICK EFFECT
+const navItems = document.querySelectorAll('.nav-item');
+navItems.forEach(item => {
+    item.addEventListener('click', () => {
+        navItems.forEach(i => i.classList.remove('active'));
+        item.classList.add('active');
+    });
+});
+
+async function loadGenes() {
+  try {
+    const res = await fetch('http://localhost:3000/genes');
+    if (!res.ok) throw new Error('Server error');
+    const data = await res.json();
+    renderTable(data);
+  } catch (e) {
+    console.error(e);
+    document.getElementById('tableBody').innerHTML =
+      '<tr><td colspan="5">Failed to load data</td></tr>';
+  }
+}
+// RENDER TABLE
+function renderTable(data) {
+  const tbody = document.getElementById('tableBody');
+  tbody.innerHTML = '';
+
+  if (!data.length) {
+    tbody.innerHTML = '<tr><td colspan="5">No data found</td></tr>';
+    return;
+  }
+
+  data.forEach(g => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${g.id}</td>
+      <td>${g.pathogen}</td>
+      <td>${g.gene}</td>
+      <td>${g.drug}</td>
+      <td>${g.mechanism}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+}// SEARCH FUNCTION
+async function searchGenes() {
+  const q = document.getElementById('searchBox').value;
+
+  try {
+    const res = await fetch(`http://localhost:3000/genes/search?q=${encodeURIComponent(q)}`);
+    if (!res.ok) throw new Error('Server error');
+    const data = await res.json();
+    renderTable(data);
+  } catch (e) {
+    console.error(e);
+    alert('Search failed');
+  }
+}// INITIAL LOAD
+loadGenes();
+</script>
+<footer class="footer">
+    <p>© 2026 AMR Database</p>
+</footer>
+</body>
+</html>
